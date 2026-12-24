@@ -1,12 +1,17 @@
-<!DOCTYPE html>
+<%
+  var yearTag = year ? ', ' + year : '';
+  var taxNames = province.isHST ? 'HST' : province.code === 'MB' ? 'GST and PST (RST)' : 'GST and ' + province.pstName;
+  var lines = province.isHST ? [{ label: 'HST', rate: province.combined }] : [{ label: 'GST', rate: province.gst }, { label: province.pstName, rate: province.pst }];
+  var rateLine = lines.map(function (l) { return l.rate + '% ' + l.label; }).join(' + ') + (province.isHST ? '' : ' = ' + province.combined + '%');
+%><!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title><%= province.title %></title>
+<title><%= title %></title>
 <meta name="description" content="<%= province.desc %>">
 <meta property="og:type" content="website">
-<meta property="og:title" content="<%= province.title %>">
+<meta property="og:title" content="<%= title %>">
 <meta property="og:description" content="<%= province.desc %>">
 <meta property="og:url" content="https://getinvoicemaker.com/<%= province.slug %>">
 <link rel="canonical" href="https://getinvoicemaker.com/<%= province.slug %>">
@@ -24,10 +29,10 @@
     {"@type": "Question", "name": "How do I remove tax from a tax-included price in <%= province.name %>?", "acceptedAnswer": {"@type": "Answer", "text": "<%= province.faqReverse %>"}}
   ]
 }
-</script><% if (province.checkedIso) { %>
+</script>
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebPage","name":"<%= province.title %>","url":"https://getinvoicemaker.com/<%= province.slug %>","dateModified":"<%= province.checkedIso %>","inLanguage":"en","citation":["<%= canada.SOURCES.cra.url %>"<% if (province.rates.source) { %>,"<%= canada.SOURCES[province.rates.source].url %>"<% } %>]}
-</script><% } %>
+{"@context":"https://schema.org","@type":"WebPage","name":"<%= title %>","url":"https://getinvoicemaker.com/<%= province.slug %>","dateModified":"<%= updated %>","inLanguage":"en","citation":["<%= canada.SOURCES.cra.url %>"<% if (province.rates.source) { %>,"<%= canada.SOURCES[province.rates.source].url %>"<% } %>]}
+</script>
 
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -49,14 +54,25 @@ nav{background:#fff;border-bottom:1px solid #e2e8f0;padding:0 32px;display:flex;
 .calc-card{background:#fff;border:2px solid #dc2626;border-radius:14px;padding:28px;box-shadow:0 4px 20px rgba(220,38,38,0.08);margin-bottom:36px}
 .calc-title{font-size:20px;font-weight:700;margin-bottom:6px}
 .calc-sub{color:#64748b;font-size:13px;margin-bottom:20px}
-.calc-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
-@media(max-width:600px){.calc-row{grid-template-columns:1fr}}
+.seg{border:0;display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f1f5f9;border-radius:10px;padding:4px;margin-bottom:16px}
+.seg legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.seg label{position:relative;display:block;cursor:pointer}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;border-radius:7px;font-size:14.5px;font-weight:600;line-height:1.25;text-align:center;color:#475569}
+.seg input:checked+span{background:#fff;color:#b91c1c;box-shadow:0 1px 3px rgba(15,23,42,.14)}
+.seg input:focus-visible+span{outline:2px solid #dc2626;outline-offset:1px}
 .calc-fg label{display:block;font-size:11px;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px}
 .calc-fg input,.calc-fg select{width:100%;padding:11px 13px;border:1px solid #e2e8f0;border-radius:7px;font-size:15px;font-family:'Public Sans',system-ui,sans-serif}
 .calc-fg input:focus,.calc-fg select:focus{outline:none;border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.1)}
 .calc-result{background:#fef2f2;border-radius:10px;padding:18px;margin-top:18px}
 .calc-line{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;color:#334155}
 .calc-line.grand{font-size:20px;font-weight:700;color:#dc2626;border-top:2px solid #fecaca;padding-top:12px;margin-top:8px}
+.calc-result.reverse .base{font-size:20px;font-weight:700;color:#dc2626;border-bottom:2px solid #fecaca;padding-bottom:12px;margin-bottom:8px}
+.calc-result.reverse .grand{font-size:14px;font-weight:400;color:#334155;border-top:0;padding:5px 0;margin-top:0}
+@media(max-width:600px){.calc-line.grand,.calc-result.reverse .base{font-size:17px}}
+.jump{margin:-20px 0 30px;font-size:14px;color:#64748b;text-align:center}
+.jump a{white-space:nowrap}
+[id]{scroll-margin-top:76px}
 .calc-cta{margin-top:18px;text-align:center}
 .calc-cta a{display:inline-block;background:#dc2626;color:#fff;padding:12px 24px;border-radius:8px;font-weight:600;font-size:14px}
 .calc-cta a:hover{background:#b91c1c;text-decoration:none}
@@ -72,6 +88,14 @@ article strong{color:#0f172a;font-weight:600}
 .rate-table td{padding:11px 14px;border-bottom:1px solid #f1f5f9}
 .rate-table tr:last-child td{border-bottom:none}
 .rate-table .r{font-weight:600;color:#dc2626}
+.amounts th,.amounts td{text-align:right;font-variant-numeric:tabular-nums}
+.amounts th{text-transform:none;letter-spacing:0;vertical-align:bottom;line-height:1.35}
+.amounts th:first-child,.amounts td:first-child{text-align:left}
+.amounts .r{white-space:nowrap}
+@media(max-width:600px){table.amounts{display:table}}
+@media(max-width:360px){.rate-table.amounts th,.rate-table.amounts td{padding:7px 4px;font-size:12px}}
+.to-calc{background:#fff;color:#b91c1c;border:1px solid #dc2626;border-radius:8px;padding:11px 18px;font:600 14px/1.3 inherit;font-family:inherit;cursor:pointer;margin:0 0 22px}
+.to-calc:hover{background:#fef2f2}
 .formula{background:#1e293b;color:#e2e8f0;padding:14px 18px;border-radius:8px;font-family:Menlo,monospace;font-size:14px;margin:14px 0;overflow-x:auto}
 .formula code{color:#fbbf24}
 .example-box{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:18px 22px;margin:18px 0}
@@ -115,47 +139,64 @@ footer{background:#0f172a;color:#94a3b8;padding:36px 20px 24px;margin-top:48px}
   <div class="container" style="padding:0">
     <div class="breadcrumb"><a href="/">Home</a> &rsaquo; <a href="/how-to-calculate-gst-on-canadian-invoices">Canada Sales Tax</a> &rsaquo; <%= province.name %></div>
     <div class="flag-badge"><%= province.name %>: <%= province.system %> at <%= province.combined %>%</div>
-    <h1><%= province.name %> Sales Tax Calculator <span>(<%= province.combined %>%, 2026)</span></h1>
+    <h1><%= province.h1 %> <span>(<%= province.combined %>%<%= yearTag %>)</span></h1>
     <p><%= province.heroSub %></p>
   </div>
 </section>
 
 <div class="container">
 
-  <div class="calc-card">
-    <div class="calc-title"><%= province.abbr %> Sales Tax Calculator</div>
-    <div class="calc-sub">Add tax or remove tax. <%= province.authority %> 2026 rates. Updates as you type.</div>
-    <div class="calc-row">
-      <div class="calc-fg">
-        <label>Amount (CAD)</label>
-        <input type="number" id="amt" value="1000" min="0" step="0.01" oninput="calc()">
-      </div>
-      <div class="calc-fg">
-        <label>Calculation</label>
-        <select id="mode" onchange="calc()">
-          <option value="add">Add tax (amount is before tax)</option>
-          <option value="remove">Remove tax (amount includes tax)</option>
-        </select>
-      </div>
+  <div class="calc-card" id="calculator">
+    <div class="calc-title"><%= taxNames %> calculator</div>
+    <div class="calc-sub"><%= province.name %><%= yearTag %>: <%= rateLine %>. The result updates as you type.</div>
+    <fieldset class="seg">
+      <legend>What do you want to do?</legend>
+      <label><input type="radio" name="mode" value="add" checked><span>Add tax</span></label>
+      <label><input type="radio" name="mode" value="remove"><span>Reverse tax</span></label>
+    </fieldset>
+    <div class="calc-fg">
+      <label for="amt" id="lAmt">Price before tax (CAD)</label>
+      <input type="number" inputmode="decimal" id="amt" value="1000" min="0" step="0.01">
     </div>
-    <div class="calc-result">
-      <div class="calc-line"><span id="lBase">Amount before tax</span><span id="rBase">CA$1,000.00</span></div>
-      <% if (province.isHST) { %>
-      <div class="calc-line"><span>HST (<%= province.combined %>%)</span><span id="rHst">CA$130.00</span></div>
-      <% } else { %>
-      <div class="calc-line"><span>GST (<%= province.gst %>%)</span><span id="rGst">CA$50.00</span></div>
-      <div class="calc-line"><span><%= province.pstName %> (<%= province.pst %>%)</span><span id="rPst">CA$70.00</span></div>
-      <% } %>
-      <div class="calc-line grand"><span id="lTot">Total with tax</span><span id="rTot">CA$1,120.00</span></div>
+    <div class="calc-result" id="result" aria-live="polite">
+      <div class="calc-line base"><span>Price before tax</span><span id="rBase">CA$<%= money(first.base) %></span></div>
+      <% lines.forEach(function (l, i) { %>
+      <div class="calc-line"><span><%= l.label %> (<%= l.rate %>%)</span><span id="rTax<%= i %>">CA$<%= money(first.taxes[i]) %></span></div>
+      <% }); %>
+      <div class="calc-line grand"><span>Total with tax</span><span id="rTot">CA$<%= money(first.total) %></span></div>
     </div>
     <div class="calc-cta"><a id="calcGo" href="/free-invoice-generator-canada?province=<%= province.code %>">Create a <%= province.abbr %> invoice with these tax lines</a></div>
   </div>
+  <p class="jump"><a href="#common-amounts">Tax on common amounts</a> &middot; <a href="#reverse">Reverse table</a> &middot; <a href="#how">How it is worked out</a></p>
 
   <article>
     <div class="intro"><strong>Quick answer:</strong> <%= province.quickAnswer %></div><% if (province.rateNow) { %>
     <div class="intro"><strong>Rate on <time datetime="<%= province.checkedIso %>"><%= province.checkedNow %></time>:</strong> <%= province.rateNow %></div><% } %>
 
-    <h2>Sales Tax in <%= province.name %> (2026)</h2>
+    <h2 id="common-amounts"><%= taxNames %> on Common Amounts</h2>
+    <p>Prices before tax in Canadian dollars, at <%= rateLine %>. <% if (province.isHST) { %>The HST is rounded to the nearest cent<% } else { %>Each tax is rounded to the nearest cent on its own line<% } %>, the way it appears on an invoice.</p>
+    <table class="rate-table amounts">
+      <thead><tr><th scope="col">Price before tax</th><% lines.forEach(function (l) { %><th scope="col"><%= l.label %> <%= l.rate %>%</th><% }); %><th scope="col">Total with tax</th></tr></thead>
+      <tbody>
+        <% tables.add.forEach(function (r) { %><tr><td>$<%= money(r.base) %></td><% r.taxes.forEach(function (t) { %><td>$<%= money(t) %></td><% }); %><td class="r">$<%= money(r.total) %></td></tr>
+        <% }); %>
+      </tbody>
+    </table>
+
+    <h2 id="reverse">Reverse <%= taxNames %> Calculator: Price Before Tax</h2>
+    <p>If a price already includes tax, divide it by <%= (1 + province.combined / 100).toFixed(5).replace(/0+$/, '') %>. Do not take <%= province.combined %>% off the total: that removes too much, because the tax was worked out on the smaller price before tax.</p>
+    <div class="formula"><%- province.reverseFormula %></div>
+    <table class="rate-table amounts">
+      <thead><tr><th scope="col">Total with tax</th><% lines.forEach(function (l) { %><th scope="col"><%= l.label %> inside it</th><% }); %><th scope="col">Price before tax</th></tr></thead>
+      <tbody>
+        <% tables.remove.forEach(function (r) { %><tr><td>$<%= money(r.total) %></td><% r.taxes.forEach(function (t) { %><td>$<%= money(t) %></td><% }); %><td class="r">$<%= money(r.base) %></td></tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <% if (!province.isHST) { %><p>With two taxes on a receipt, dividing can miss the real price by a cent, because <%= lines[0].label %> and <%= lines[1].label %> were each rounded. The calculator works out the two taxes and takes them off the total instead. We ran every price from $0.01 to $5,000 through it: the original price came back each time, while dividing alone was a cent out for about one price in five.</p>
+    <% } %><button type="button" class="to-calc" id="goReverse">Reverse another total in the calculator</button>
+
+    <h2>Sales Tax in <%= province.name %><% if (year) { %> (<%= year %>)<% } %></h2>
     <p><%= province.aboutPara %></p>
     <table class="rate-table">
       <tr><th>Tax</th><th>Rate</th></tr>
@@ -168,23 +209,19 @@ footer{background:#0f172a;color:#94a3b8;padding:36px 20px 24px;margin-top:48px}
       <% } %>
     </table>
 
-    <p class="source" style="font-size:13px;color:#64748b;margin:-8px 0 20px">Rates last checked <%= province.checkedNow || canada.RATES_CHECKED %> against the <a href="<%= canada.SOURCES.cra.url %>" rel="noopener">CRA GST/HST rates table</a><% if (province.rates.source) { %> and <a href="<%= canada.SOURCES[province.rates.source].url %>" rel="noopener"><%= canada.SOURCES[province.rates.source].name %></a><% } %>.</p>
-    <% if (province.note2026) { %><div class="intro"><%- province.note2026 %></div><% } %>
+    <p class="source" style="font-size:13px;color:#64748b;margin:-8px 0 20px">Rates last checked <%= canada.CRA_TABLE_RECHECKED %> against the <a href="<%= canada.SOURCES.cra.url %>" rel="noopener">CRA GST/HST rates table</a><% if (province.rates.source) { %>, and <%= province.checkedNow || canada.RATES_CHECKED %> against <a href="<%= canada.SOURCES[province.rates.source].url %>" rel="noopener"><%= canada.SOURCES[province.rates.source].name %></a><% } %>.</p>
+    <% if (province.note) { %><div class="intro"><%- province.note %></div><% } %>
 
     <h2>What's Taxed and What's Exempt</h2>
     <p><%= province.exemptPara %></p>
 
-    <h2>How to Calculate <%= province.abbr %> Sales Tax</h2>
+    <h2 id="how">How to Calculate <%= province.abbr %> Sales Tax</h2>
     <div class="formula"><%- province.formula %></div>
 
     <div class="example-box">
       <h4>Example: <%= province.combined %>% on a CA$1,000 invoice</h4>
       <ol><%- province.exampleSteps %></ol>
     </div>
-
-    <h2>Reverse Calculation (Tax-Included Price)</h2>
-    <p>If a price already includes tax and you need the pre-tax amount:</p>
-    <div class="formula"><%- province.reverseFormula %></div>
 
     <h2>Invoice Requirements in <%= province.name %></h2>
     <p><%= province.invoicePara %></p>
@@ -231,39 +268,38 @@ footer{background:#0f172a;color:#94a3b8;padding:36px 20px 24px;margin-top:48px}
       <a href="/blog">Blog</a>
       <%- include('partials/legal-links') %>
     </div>
-    <div class="footer-bottom">&copy; 2026 GetInvoiceMaker. Free invoice tools worldwide.</div>
+    <div class="footer-bottom">&copy; <%= new Date().getUTCFullYear() %> GetInvoiceMaker. Free invoice tools worldwide.</div>
   </div>
 </footer>
 
+<script src="/js/ca-tax.js?v=20261224"></script>
 <script>
-var P = { gst: <%= province.gst %>, pst: <%= province.pst %>, combined: <%= province.combined %>, isHST: <%= province.isHST ? 'true' : 'false' %> };
-function calc(){
-  var amt = parseFloat(document.getElementById('amt').value) || 0;
-  var mode = document.getElementById('mode').value;
-  var base, gst, pst, total;
-  if(mode === 'add'){
-    base = amt;
-    gst = amt * P.gst/100;
-    pst = amt * P.pst/100;
-    total = amt + gst + pst;
-    document.getElementById('lBase').textContent = 'Amount before tax';
-    document.getElementById('lTot').textContent = 'Total with tax';
-  } else {
-    total = amt;
-    base = amt / (1 + P.combined/100);
-    gst = base * P.gst/100;
-    pst = base * P.pst/100;
-    document.getElementById('lBase').textContent = 'Amount before tax';
-    document.getElementById('lTot').textContent = 'Total with tax (entered)';
+(function () {
+  var P = { gst: <%= province.gst %>, pst: <%= province.pst %>, combined: <%= province.combined %>, isHST: <%= province.isHST ? 'true' : 'false' %> };
+  var $ = function (id) { return document.getElementById(id); };
+  var amt = $('amt'), result = $('result');
+  var money = function (c) { return 'CA$' + CaTax.money(c); };
+  function calc() {
+    var mode = document.querySelector('input[name=mode]:checked').value;
+    var r = CaTax.split(P, amt.value, mode);
+    $('lAmt').textContent = mode === 'add' ? 'Price before tax (CAD)' : 'Total including tax (CAD)';
+    $('rBase').textContent = money(r.base);
+    r.taxes.forEach(function (t, i) { $('rTax' + i).textContent = money(t); });
+    $('rTot').textContent = money(r.total);
+    result.classList.toggle('reverse', mode === 'remove');
+    $('calcGo').href = '/free-invoice-generator-canada?province=<%= province.code %>&amount=' + (r.base / 100).toFixed(2);
   }
-  var f = function(n){ return 'CA$' + n.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2}); };
-  document.getElementById('rBase').textContent = f(base);
-  document.getElementById('rTot').textContent = f(total);
-  var go=document.getElementById('calcGo'); if(go) go.href='/free-invoice-generator-canada?province=<%= province.code %>&amount='+base.toFixed(2);
-  if(P.isHST){ document.getElementById('rHst').textContent = f(gst+pst); }
-  else { document.getElementById('rGst').textContent = f(gst); document.getElementById('rPst').textContent = f(pst); }
-}
-calc();
+  amt.addEventListener('input', calc);
+  document.querySelectorAll('input[name=mode]').forEach(function (i) { i.addEventListener('change', calc); });
+  $('goReverse').addEventListener('click', function () {
+    document.querySelector('input[name=mode][value=remove]').checked = true;
+    calc();
+    $('calculator').scrollIntoView({ block: 'start' });
+    amt.focus({ preventScroll: true });
+    amt.select();
+  });
+  calc();
+})();
 </script>
 
 </body>

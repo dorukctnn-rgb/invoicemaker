@@ -4,7 +4,7 @@
   var faqs = [
     ['How do I calculate GST on a $1,000 invoice?', 'Multiply the amount before tax by the rate. At 5% GST: 1,000 x 0.05 = $50, total $1,050. In Ontario (13% HST): $130 tax, total $1,130. In British Columbia: $50 GST plus $70 PST, total $1,120.'],
     ['Which province has the highest sales tax?', 'New Brunswick, Newfoundland and Labrador and Prince Edward Island have the highest rate: 15% HST. Quebec follows at 14.975% combined (5% GST + 9.975% QST), then Nova Scotia at 14% HST. Alberta and the three territories charge only the 5% GST.'],
-    ['What is the HST rate in Nova Scotia in 2026?', '14%. Nova Scotia lowered its HST from 15% to 14% on 1 April 2025, and the CRA rate table still shows 14% as of ' + canada.CRA_TABLE_RECHECKED + '. Update any invoice template that still uses 15%.'],
+    ['What is the HST rate in Nova Scotia' + (year ? ' in ' + year : '') + '?', '14%. Nova Scotia lowered its HST from 15% to 14% on 1 April 2025, and the CRA rate table still shows 14% as of ' + canada.CRA_TABLE_RECHECKED + '. Update any invoice template that still uses 15%.'],
     ['Is PST or QST charged on top of the GST?', 'No. GST and the provincial tax are each calculated on the price before tax. On $100 in Quebec you charge $5.00 GST and $9.98 QST (9.975%), not QST on $105.'],
     ['Do I show the federal and provincial parts of HST separately?', 'No. The CRA says that where HST applies you show the total HST rate as one line and do not split it into federal and provincial parts.'],
     ['How do I work out the GST from a total that already includes it?', 'Divide the total by 1 plus the rate. With 5% GST: 1,050 / 1.05 = $1,000 before tax, so the GST is $50. In Ontario: 1,130 / 1.13 = $1,000 and the HST is $130. In Quebec divide by 1.14975, then work out the GST and QST separately on the result.'],
@@ -18,7 +18,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>GST Calculator Canada: How to Calculate GST on Invoices</title>
-<meta name="description" content="Calculate GST/HST on a Canadian invoice: 5% GST, 13-15% HST, or GST plus PST/QST by province. Calculator, worked examples, rates checked Oct 2026.">
+<meta name="description" content="Calculate GST/HST on a Canadian invoice: 5% GST, 13-15% HST, or GST plus PST/QST by province. Calculator, worked examples, rates checked Dec 2026.">
 <link rel="canonical" href="<%= pageUrl %>">
 <meta property="og:type" content="article">
 <meta property="og:title" content="GST Calculator Canada: How to Calculate GST on Invoices">
@@ -29,7 +29,7 @@
 <%- JSON.stringify({
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'Article', headline: 'How to Calculate GST on Canadian Invoices', description: 'Formula, 2026 GST/HST/PST rates by province, worked examples and CRA invoice requirements.', datePublished: '2026-05-03', dateModified: '2026-10-08', mainEntityOfPage: pageUrl,
+    { '@type': 'Article', headline: 'How to Calculate GST on Canadian Invoices', description: 'Formula, GST/HST/PST rates by province, worked examples and CRA invoice requirements.', datePublished: '2026-05-03', dateModified: '2026-12-24', mainEntityOfPage: pageUrl,
       author: { '@type': 'Organization', name: 'GetInvoiceMaker', url: siteUrl + '/' }, publisher: { '@type': 'Organization', name: 'GetInvoiceMaker', url: siteUrl + '/' },
       citation: [S.cra.url, S.craItc.url, S.craRegister.url, S.craPlace.url, S.eta.url, S.bc.url, S.sk.url, S.mb.url, S.qc.url] },
     { '@type': 'BreadcrumbList', itemListElement: [
@@ -125,7 +125,7 @@
   <h3>Working backwards from a tax-included total</h3>
   <div class="formula">Amount before tax = total / (1 + total rate)<br>Tax = total minus amount before tax<br><b>Ontario: $1,130 / 1.13 = $1,000, so HST = $130</b></div>
 
-  <h2 id="rates">GST, HST and PST rates by province (2026), with the tax on a $1,000 invoice</h2>
+  <h2 id="rates">GST, HST and PST rates by province<% if (year) { %> (<%= year %>)<% } %>, with the tax on a $1,000 invoice</h2>
   <p>Each row shows the tax lines the invoice gets and what they come to on $1,000 before tax.</p>
   <% var money = function (n) { return '$' + n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }; %>
   <table class="tbl lines">
