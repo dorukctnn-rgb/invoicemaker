@@ -3,7 +3,17 @@
 const RATES_CHECKED = '7 October 2026';
 const RATES_CHECKED_ISO = '2026-10-07';
 // The CRA rate table alone was read again on this date (the BC and Revenu Quebec sites did not answer that day).
-const CRA_TABLE_RECHECKED = '8 October 2026';
+const CRA_TABLE_RECHECKED = '24 December 2026';
+const CRA_TABLE_RECHECKED_ISO = '2026-12-24';
+
+// The last year these rates are known to hold: the CRA table read on the date above lists no later change, and no province had
+// announced a new general rate. Titles and headings show the current year up to this one. After it they show no year at all,
+// until someone reads the table again and raises this number.
+const RATES_KNOWN_FOR = 2027;
+function ratesYear(now) {
+  const y = (now || new Date()).getUTCFullYear();
+  return y <= RATES_KNOWN_FOR ? y : null;
+}
 
 const SOURCES = {
   cra: { name: 'CRA: GST/HST calculator (and rates)', url: 'https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html' },
@@ -18,6 +28,7 @@ const SOURCES = {
   sk: { name: 'Government of Saskatchewan: Provincial Sales Tax', url: 'https://www.saskatchewan.ca/business/taxes-licensing-and-reporting/provincial-taxes-policies-and-bulletins/provincial-sales-tax' },
   mb: { name: 'Manitoba Finance: Retail Sales Tax', url: 'https://www.gov.mb.ca/finance/taxation/taxes/retail.html' },
   qc: { name: 'Revenu Québec: Basic rules for applying the GST/HST and QST', url: 'https://www.revenuquebec.ca/en/businesses/consumption-taxes/gsthst-and-qst/basic-rules-for-applying-the-gsthst-and-qst/' },
+  qcInsurance: { name: 'Revenu Québec: harmonization of the insurance premiums tax rate with the QST rate', url: 'https://www.revenuquebec.ca/en/press-room/tax-news/details/2026-04-09/harmonization-of-the-insurance-premiums-tax-rate-with-the-qst-rate/' },
   qcCalc: { name: 'Revenu Québec: Calculating the taxes', url: 'https://www.revenuquebec.ca/en/businesses/consumption-taxes/gsthst-and-qst/collecting-gst-and-qst/calculating-the-taxes/' }
 };
 
@@ -45,4 +56,4 @@ PROVINCES.forEach(p => {
   p.summary = p.type === 'HST' ? `${p.hst}% HST` : p.type === 'GST' ? '5% GST' : `5% GST + ${p.pst}% ${p.pstName}`;
 });
 
-module.exports = { RATES_CHECKED, RATES_CHECKED_ISO, CRA_TABLE_RECHECKED, SOURCES, PROVINCES };
+module.exports = { RATES_CHECKED, RATES_CHECKED_ISO, CRA_TABLE_RECHECKED, CRA_TABLE_RECHECKED_ISO, RATES_KNOWN_FOR, ratesYear, SOURCES, PROVINCES };

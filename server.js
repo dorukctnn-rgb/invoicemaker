@@ -13,6 +13,7 @@ const LatePay = require('./public/js/late-payment');
 const UaeVat = require('./public/js/uae-vat');
 const IndiaGst = require('./public/js/india-gst');
 const Prefill = require('./public/js/prefill');
+const CaTax = require('./public/js/ca-tax');
 
 const app = express();
 app.disable('x-powered-by');
@@ -234,7 +235,7 @@ app.get('/late-payment-interest-calculator', (req, res) => {
 });
 
 app.get('/how-to-calculate-gst-on-canadian-invoices', (req, res) => {
-  res.render('gst-canada-guide', { provinces: PROVINCES });
+  res.render('gst-canada-guide', { provinces: PROVINCES, year: CANADA.ratesYear() });
 });
 
 app.get('/free-invoice-generator-netherlands', withPro, (req, res) => {
@@ -288,8 +289,18 @@ app.get('/free-invoice-generator-australia', (req, res) => res.render('australia
 app.get('/free-invoice-generator-germany', withPro, (req, res) => res.render('germany-rechnung-guide', { gen: DE_GEN }));
 app.get('/free-invoice-generator-new-zealand', withPro, (req, res) => res.render('nz-gst-tax-invoice', { gen: NZ_GEN }));
 
+// Rows of the two tables on each province calculator page: tax added to a price, and a total taken back to the price before tax.
+const TAX_AMOUNTS = [10, 20, 25, 50, 75, 100, 150, 200, 250, 500, 1000, 1500, 2000, 5000];
+const TAX_TOTALS = [10, 20, 50, 100, 200, 500, 1000, 5000];
+const PROVINCES_UPDATED = '2026-12-24';
 PROVINCES.forEach(prov => {
-  app.get('/' + prov.slug, (req, res) => res.render('province-guide', { province: prov, provinces: PROVINCES }));
+  const amounts = TAX_AMOUNTS.concat(prov.amounts || []).sort((a, b) => a - b);
+  const tables = { add: amounts.map(a => CaTax.split(prov, a, 'add')), remove: TAX_TOTALS.map(a => CaTax.split(prov, a, 'remove')) };
+  app.get('/' + prov.slug, (req, res) => {
+    const year = CANADA.ratesYear();
+    const title = prov.title.replace(' {year}', year ? ' ' + year : '');
+    res.render('province-guide', { province: prov, provinces: PROVINCES, year, title, tables, first: CaTax.split(prov, 1000, 'add'), money: CaTax.money, updated: PROVINCES_UPDATED });
+  });
 });
 
 INDUSTRIES.forEach(ind => {
@@ -412,7 +423,7 @@ app.get('/googleac988ee36fede317.html', (req, res) => { res.type('text/html'); r
 function sitemapEntries() {
   const urls = [
     { loc: '/', lastmod: PAGES_UPDATED },
-    { loc: '/how-to-calculate-gst-on-canadian-invoices', lastmod: PAGES_UPDATED },
+    { loc: '/how-to-calculate-gst-on-canadian-invoices', lastmod: PROVINCES_UPDATED },
     { loc: '/free-invoice-generator-netherlands', lastmod: '2026-11-17' },
     { loc: '/blog', lastmod: CONTENT_UPDATED },
     { loc: '/late-payment-interest-calculator', lastmod: LatePay.CHECKED },
@@ -432,7 +443,7 @@ function sitemapEntries() {
     if (OWN_PAGE_COUNTRIES.includes(c.slug)) return;
     urls.push({ loc: '/free-invoice-generator-' + c.slug, lastmod: PAGES_UPDATED });
   });
-  PROVINCES.forEach(p => urls.push({ loc: '/' + p.slug, lastmod: p.checkedIso || PAGES_UPDATED }));
+  PROVINCES.forEach(p => urls.push({ loc: '/' + p.slug, lastmod: PROVINCES_UPDATED }));
   BLOG_POSTS.forEach(p => urls.push({ loc: '/blog/' + p.slug, lastmod: p.updated }));
   HOW_TO_PAGES.forEach(p => urls.push({ loc: '/' + p.slug, lastmod: p.updated }));
   return urls;
